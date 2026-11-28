@@ -48,7 +48,10 @@ class SongTile extends StatelessWidget {
                     style: textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text('${song.genre}  ·  ${song.duration}',
+                Text(
+                    song.duration.isEmpty
+                        ? song.genre
+                        : '${song.genre}  -  ${song.duration}',
                     style: textTheme.bodySmall),
               ],
             ),

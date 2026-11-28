@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Placeholder. The real home / choose-option screen comes next.
 class HomeScreen extends StatelessWidget {
@@ -21,7 +22,10 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             TextButton(
-              onPressed: () => context.go('/'),
+              onPressed: () async {
+                await Supabase.instance.client.auth.signOut();
+                if (context.mounted) context.go('/');
+              },
               child: const Text('Log out'),
             ),
           ],

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/utils/color_extractor.dart';
 import '../../data/models/mood.dart';
+import '../../services/match_service.dart';
 import 'widgets/song_tile.dart';
 
 class ResultArgs {
@@ -22,50 +23,89 @@ class ResultArgs {
   final double? energy;
 }
 
-// Placeholder playlist. Real playlist generation comes later.
-const _placeholderSongs = [
-  PlaceholderSong(
-    title: 'Ocean Breeze',
-    genre: 'Chill Vibes',
-    duration: '3:28',
-    colors: [Color(0xFF64B5F6), Color(0xFF3949AB)],
-  ),
-  PlaceholderSong(
-    title: 'Better Days',
-    genre: 'Lo-fi Beats',
-    duration: '4:12',
-    colors: [Color(0xFFFFB74D), Color(0xFFD81B60)],
-  ),
-  PlaceholderSong(
-    title: 'Slow Motion',
-    genre: 'Indie Pop',
-    duration: '4:03',
-    colors: [Color(0xFF5C6BC0), Color(0xFF263238)],
-  ),
-  PlaceholderSong(
-    title: 'Golden Hour',
-    genre: 'Acoustic',
-    duration: '3:50',
-    colors: [Color(0xFFFFD54F), Color(0xFF4DB6AC)],
-  ),
-];
-
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key, this.args});
   final ResultArgs? args;
 
-  void _comingSoon(BuildContext context, String what) {
+  @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  final _service = MatchService();
+  String? _matchId;
+  List<PlaceholderSong> _songs = [];
+  bool _loading = true;
+  bool _saved = false;
+  String? _error;
+
+  Mood get _mood => widget.args?.mood ?? Mood.chill;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      _matchId ??= await _service.createMatch(
+        mood: _mood,
+        imagePath: widget.args?.imagePath,
+        colors: widget.args?.colors ?? const [],
+      );
+      _songs = await _service.songs(_matchId!, _mood);
+    } catch (e) {
+      debugPrint('Supabase error: $e');
+      _error = 'Could not load your playlist.';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _save() async {
+    if (_matchId == null) return;
+    try {
+      await _service.save(_matchId!);
+      if (!mounted) return;
+      setState(() => _saved = true);
+      _snack('Playlist saved');
+    } catch (e) {
+      debugPrint('Supabase error: $e');
+      _snack('Could not save. Try again.');
+    }
+  }
+
+  Future<void> _more() async {
+    if (_matchId == null) return;
+    try {
+      final added = await _service.moreSongs(_matchId!);
+      final songs = await _service.songs(_matchId!, _mood);
+      if (!mounted) return;
+      setState(() => _songs = songs);
+      _snack(added == 0 ? 'No more songs for this mood' : '$added songs added');
+    } catch (e) {
+      debugPrint('Supabase error: $e');
+      _snack('Could not get more songs.');
+    }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$what coming soon')));
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final path = args?.imagePath;
-    final colors = args?.colors ?? const <ExtractedColor>[];
-    final mood = args?.mood ?? Mood.chill;
+    final path = widget.args?.imagePath;
+    final colors = widget.args?.colors ?? const <ExtractedColor>[];
+    final mood = _mood;
     final fromPhoto = path != null;
 
     return Scaffold(
@@ -118,17 +158,32 @@ class ResultScreen extends StatelessWidget {
                                 ?.copyWith(fontWeight: FontWeight.bold)),
                       ),
                       TextButton.icon(
-                        onPressed: () => _comingSoon(context, 'Saving'),
-                        icon: const Icon(Icons.bookmark_border_rounded),
-                        label: const Text('Save'),
+                        onPressed: _saved || _matchId == null ? null : _save,
+                        icon: Icon(_saved
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded),
+                        label: Text(_saved ? 'Saved' : 'Save'),
                       ),
                     ],
                   ),
-                  for (final song in _placeholderSongs)
-                    SongTile(
-                      song: song,
-                      onPlay: () => _comingSoon(context, 'Playback'),
-                    ),
+                  if (_loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_error != null)
+                    Column(
+                      children: [
+                        Text(_error!),
+                        TextButton(
+                            onPressed: _load, child: const Text('Retry')),
+                      ],
+                    )
+                  else if (_songs.isEmpty)
+                    const Text('No songs found for this mood yet.')
+                  else
+                    for (final song in _songs)
+                      SongTile(
+                        song: song,
+                        onPlay: () => _snack('Playback coming soon'),
+                      ),
                 ],
               ),
             ),
@@ -147,7 +202,7 @@ class ResultScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: FilledButton(
-                      onPressed: () => _comingSoon(context, 'More songs'),
+                      onPressed: _matchId == null ? null : _more,
                       style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(50)),
                       child: const Text('More songs'),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/utils/validators.dart';
 import 'widgets/auth_decoration.dart';
@@ -43,20 +44,46 @@ class _SignupScreenState extends State<SignupScreen> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    // Clean values, ready to send to Supabase later.
     final name = _nameCtrl.text.trim();
     final age = int.parse(_ageCtrl.text.trim());
     final gender = _gender!;
     final email = _emailCtrl.text.trim().toLowerCase();
     final password = _passwordCtrl.text; // the real password, not the dots
-    debugPrint('Sign up: $name, $age, $gender, $email'); // never log password
 
     setState(() => _loading = true);
-    // TODO(Supabase): create the account here using the values above.
-    await Future.delayed(const Duration(milliseconds: 800));
+    try {
+      // "data" ko database ka trigger profiles table mein save karta hai.
+      final response = await Supabase.instance.client.auth.signUp(
+        email: email,
+        password: password,
+        data: {
+          'username': name,
+          'display_name': name,
+          'age': age,
+          'gender': gender,
+        },
+      );
+      if (!mounted) return;
+      if (response.session != null) {
+        context.go('/account-created');
+      } else {
+        // Supabase mein "Confirm email" on ho to session nahi milta.
+        _showMessage('Check your email to confirm, then log in.');
+        context.pushReplacement('/login');
+      }
+    } on AuthException catch (e) {
+      _showMessage(e.message);
+    } catch (_) {
+      _showMessage('Could not sign up. Check your internet and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _showMessage(String message) {
     if (!mounted) return;
-    setState(() => _loading = false);
-    context.go('/account-created');
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

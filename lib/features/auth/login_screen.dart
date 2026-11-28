@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/utils/validators.dart';
 import 'widgets/auth_decoration.dart';
@@ -33,14 +34,25 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final email = _emailCtrl.text.trim().toLowerCase();
     final password = _passwordCtrl.text; // the real password, not the dots
-    debugPrint('Login: $email'); // never log the password
 
     setState(() => _loading = true);
-    // TODO(Supabase): sign in with `email` and `password` here.
-    await Future.delayed(const Duration(milliseconds: 800));
+    try {
+      await Supabase.instance.client.auth
+          .signInWithPassword(email: email, password: password);
+      if (mounted) context.go('/home');
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError('Could not log in. Check your internet and try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _showError(String message) {
     if (!mounted) return;
-    setState(() => _loading = false);
-    context.go('/home');
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

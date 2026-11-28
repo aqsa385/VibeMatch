@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/auth/account_created_screen.dart';
 import '../features/auth/login_screen.dart';
@@ -15,6 +16,15 @@ import '../features/analyzing/analyzing_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
+  // Login ke baghair andar ki screens band; logged-in user seedha home.
+  redirect: (context, state) {
+    final loggedIn = Supabase.instance.client.auth.currentSession != null;
+    final path = state.matchedLocation;
+    final isPublic = path == '/' || path == '/login' || path == '/signup';
+    if (!loggedIn && !isPublic) return '/';
+    if (loggedIn && isPublic) return '/home';
+    return null;
+  },
   routes: [
     GoRoute(path: '/', builder: (context, state) => const WelcomeScreen()),
     GoRoute(path: '/signup', builder: (context, state) => const SignupScreen()),
