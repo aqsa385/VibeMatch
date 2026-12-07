@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../services/photo_picker_service.dart';
 import '../choose_option/widgets/option_card.dart';
+import '../../core/widgets/app_bottom_nav.dart';
 
 class UploadPhotoScreen extends StatefulWidget {
   const UploadPhotoScreen({super.key});
@@ -85,6 +86,7 @@ class _UploadPhotoScreenState extends State<UploadPhotoScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Vibe Match'), centerTitle: true),
+      bottomNavigationBar: const AppBottomNav(current: NavTab.home),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

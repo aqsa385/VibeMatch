@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/widgets/app_bottom_nav.dart';
 /// Placeholder. The real home / choose-option screen comes next.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -10,6 +11,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('VibeMatch')),
+      bottomNavigationBar: const AppBottomNav(current: NavTab.home),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

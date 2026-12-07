@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'widgets/option_card.dart';
+import '../../core/widgets/app_bottom_nav.dart';
 
 class ChooseOptionScreen extends StatelessWidget {
   const ChooseOptionScreen({super.key});
@@ -11,6 +12,7 @@ class ChooseOptionScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Vibe Match'), centerTitle: true),
+      bottomNavigationBar: const AppBottomNav(current: NavTab.home),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

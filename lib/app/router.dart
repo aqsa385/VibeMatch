@@ -13,6 +13,8 @@ import '../features/select_mood/select_mood_screen.dart';
 import '../features/result/result_screen.dart';
 
 import '../features/analyzing/analyzing_screen.dart';
+import '../features/downloads/downloads_screen.dart';
+import '../features/profile/profile_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -29,15 +31,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/', builder: (context, state) => const WelcomeScreen()),
     GoRoute(path: '/signup', builder: (context, state) => const SignupScreen()),
     GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-    GoRoute(
-      path: '/account-created',
-      builder: (context, state) => const AccountCreatedScreen(),
-    ),
+    GoRoute(path: '/account-created', builder: (context, state) => const AccountCreatedScreen(),),
     GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
     GoRoute(path: '/choose-option', builder: (c, s) => const ChooseOptionScreen()),
     GoRoute(path: '/upload-photo', builder: (c, s) => const UploadPhotoScreen()),
     GoRoute(path: '/select-mood', builder: (c, s) => const SelectMoodScreen()),
     GoRoute(path: '/result', builder: (c, s) => ResultScreen(args: s.extra as ResultArgs?),),
     GoRoute(path: '/analyzing', builder: (c, s) => AnalyzingScreen(imagePath: s.extra as String),),
+    GoRoute(path: '/downloads', builder: (c, s) => const DownloadsScreen()),
+    GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen()),
   ],
 );
