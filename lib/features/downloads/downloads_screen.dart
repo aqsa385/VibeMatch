@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/widgets/app_bottom_nav.dart';
 import '../../data/models/mood.dart';
+import '../../services/song_player.dart';
+import '../player/full_song_sheet.dart'; // NEW
 
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
@@ -21,11 +23,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     _future = _load();
   }
 
+  // CHANGED: songs(...) ke andar `id` aur `preview_url` add kiye (play ke liye zaroori)
   Future<List<Map<String, dynamic>>> _load() async {
     final rows = await Supabase.instance.client
         .from('matches')
         .select('id, input_type, created_at, moods(name, tagline), '
-        'match_songs(position, songs(title, duration_sec, '
+        'match_songs(position, songs(id, title, preview_url, youtube_video_id, duration_sec, '
         'song_artists(position, artists(name))))')
         .eq('is_saved', true)
         .order('created_at', ascending: false);
@@ -36,6 +39,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final next = _load();
     setState(() => _future = next);
     await next.catchError((_) => <Map<String, dynamic>>[]);
+  }
+
+  // NEW: screen band hone par music ruk jaye
+  @override
+  void dispose() {
+    SongPlayer.instance.stop();
+    super.dispose();
   }
 
   @override
@@ -149,6 +159,7 @@ class _SongRow extends StatelessWidget {
   const _SongRow({required this.row});
   final Map<String, dynamic> row;
 
+  // NEW: play/pause, result screen jaisa hi SongPlayer use karta hai
   @override
   Widget build(BuildContext context) {
     final song = row['songs'] as Map<String, dynamic>? ?? const {};
@@ -165,6 +176,11 @@ class _SongRow extends StatelessWidget {
         ? ''
         : '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
 
+    final songId = song['id'] as String?;
+    final title = '${song['title'] ?? 'Unknown'}';
+    final previewUrl = song['preview_url'] as String?;
+    final youtubeId = song['youtube_video_id'] as String?; // NEW
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -175,7 +191,7 @@ class _SongRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${song['title'] ?? 'Unknown'}',
+                Text(title,
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 if (artistNames.isNotEmpty)
                   Text(artistNames,
@@ -185,6 +201,39 @@ class _SongRow extends StatelessWidget {
           ),
           if (duration.isNotEmpty)
             Text(duration, style: Theme.of(context).textTheme.bodySmall),
+          // NEW: play / pause button
+          if (songId != null)
+            ListenableBuilder(
+              listenable: SongPlayer.instance,
+              builder: (context, _) {
+                final player = SongPlayer.instance;
+                final busy = player.loading && player.currentId == songId;
+                return IconButton(
+                  iconSize: 34,
+                  onPressed: busy
+                      ? null
+                      : () => playSong(
+                            context,
+                            id: songId,
+                            title: title,
+                            artist: artistNames,
+                            previewUrl: previewUrl,
+                            youtubeVideoId: youtubeId,
+                          ),
+                  icon: busy
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          player.isPlaying(songId)
+                              ? Icons.pause_circle_outline_rounded
+                              : Icons.play_circle_outline_rounded,
+                        ),
+                );
+              },
+            ),
         ],
       ),
     );

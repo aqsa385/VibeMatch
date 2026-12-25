@@ -111,7 +111,7 @@ class MatchService {
     final rows = await _db
         .from('match_songs')
         .select(
-          'position, songs(id, title, preview_url, song_artists(position, artists(name)))',
+          'position, songs(id, title, preview_url, youtube_video_id, song_artists(position, artists(name)))', // CHANGED
         )
         .eq('match_id', matchId)
         .order('position', ascending: true);
@@ -138,6 +138,7 @@ class MatchService {
         genre: artist,
         duration: '',
         previewUrl: song['preview_url'] as String?,
+        youtubeVideoId: song['youtube_video_id'] as String?, // NEW
         colors: [
           mood.color,
           mood.color.withValues(alpha: 0.5),

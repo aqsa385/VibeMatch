@@ -7,6 +7,7 @@ import '../../core/utils/color_extractor.dart';
 import '../../data/models/mood.dart';
 import '../../services/match_service.dart';
 import '../../services/song_player.dart';
+import '../player/full_song_sheet.dart'; // NEW
 import 'widgets/song_tile.dart';
 
 class ResultArgs {
@@ -76,22 +77,16 @@ class _ResultScreenState extends State<ResultScreen> {
     }
   }
 
-  /// Song preview play/pause karta hai.
-  Future<void> _play(PlaceholderSong song) async {
-    await SongPlayer.instance.toggle(
+  /// CHANGED: YouTube id ho to poora song, warna 30 sec preview.
+  Future<void> _play(PlaceholderSong song) {
+    return playSong(
+      context,
       id: song.id,
       title: song.title,
       artist: song.artist,
       previewUrl: song.previewUrl,
+      youtubeVideoId: song.youtubeVideoId,
     );
-
-    if (!mounted) return;
-
-    final error = SongPlayer.instance.error;
-
-    if (error != null) {
-      _snack(error);
-    }
   }
 
   Future<void> _save() async {

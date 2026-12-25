@@ -10,6 +10,7 @@ class PlaceholderSong {
     required this.duration,
     required this.colors,
     this.previewUrl,
+    this.youtubeVideoId, // NEW: poora song chalane ke liye
   });
 
   final String id;
@@ -19,6 +20,8 @@ class PlaceholderSong {
   final String duration;
   final List<Color> colors;
   final String? previewUrl;
+  final String? youtubeVideoId; // NEW
+
 }
 
 class SongTile extends StatelessWidget {
