@@ -12,7 +12,7 @@ class ChooseOptionScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Vibe Match'), centerTitle: true),
-      bottomNavigationBar: const AppBottomNav(current: NavTab.home),
+      bottomNavigationBar: const AppBottomNav(current: NavTab.create),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

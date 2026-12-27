@@ -56,8 +56,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         if (!didPop) context.go('/home');
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Saved Playlists'), centerTitle: true),
-        bottomNavigationBar: const AppBottomNav(current: NavTab.downloads),
+        appBar: AppBar(title: const Text('Library'), centerTitle: true),
+        bottomNavigationBar: const AppBottomNav(current: NavTab.library),
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snapshot) {

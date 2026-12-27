@@ -85,7 +85,7 @@ class _UploadPhotoScreenState extends State<UploadPhotoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Vibe Match'), centerTitle: true),
-      bottomNavigationBar: const AppBottomNav(current: NavTab.home),
+      bottomNavigationBar: const AppBottomNav(current: NavTab.create),
       body: OptionPageLayout(
         title: 'Add a picture',
         subtitle: 'Where should we get your photo?',
