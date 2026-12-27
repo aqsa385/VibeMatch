@@ -76,6 +76,16 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Future<void> _play(PlaceholderSong song) {
+    final playableTracks = _songs
+        .where((item) => item.youtubeVideoId != null && item.youtubeVideoId!.isNotEmpty)
+        .map((item) => PlaylistTrack(
+      title: item.title,
+      artist: item.artist,
+      videoId: item.youtubeVideoId!,
+    ))
+        .toList();
+    final queueIndex = playableTracks.indexWhere((item) => item.videoId == song.youtubeVideoId);
+
     return playSong(
       context,
       id: song.id,
@@ -83,6 +93,8 @@ class _ResultScreenState extends State<ResultScreen> {
       artist: song.artist,
       previewUrl: song.previewUrl,
       youtubeVideoId: song.youtubeVideoId,
+      playlist: playableTracks,
+      currentIndex: queueIndex < 0 ? 0 : queueIndex,
     );
   }
 
@@ -234,37 +246,64 @@ class _ResultScreenState extends State<ResultScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  if (_loading)
-                    const Padding(
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: _loading
+                        ? const Padding(
+                      key: ValueKey('loading'),
                       padding: EdgeInsets.symmetric(vertical: 36),
                       child: Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF78566F),
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              width: 30,
+                              height: 30,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: Color(0xFF78566F),
+                              ),
+                            ),
+                            SizedBox(height: 13),
+                            Text('Finding songs for your mood...',
+                                style: TextStyle(color: Color(0xFF8C7771), fontSize: 12)),
+                          ],
                         ),
                       ),
                     )
-                  else if (_error != null)
-                    _MessageState(
+                        : _error != null
+                        ? _MessageState(
+                      key: const ValueKey('error'),
                       message: _error!,
                       actionLabel: 'Try again',
                       onAction: _load,
                     )
-                  else if (_songs.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Text(
-                          'No songs found for this mood yet.',
-                          style: TextStyle(color: Color(0xFF8C7771)),
+                        : _songs.isEmpty
+                        ? const _EmptyPlaylistState(key: ValueKey('empty'))
+                        : Column(
+                      key: const ValueKey('songs'),
+                      children: _songs.asMap().entries.map(
+                            (entry) => TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: Duration(milliseconds: 260 + (entry.key * 45).clamp(0, 360).toInt()),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, value, child) => Opacity(
+                            opacity: value,
+                            child: Transform.translate(
+                              offset: Offset(0, 12 * (1 - value)),
+                              child: child,
+                            ),
+                          ),
+                          child: SongTile(
+                            song: entry.value,
+                            onPlay: () => _play(entry.value),
+                            index: entry.key + 1,
+                          ),
                         ),
-                      )
-                    else
-                      ..._songs.asMap().entries.map(
-                            (entry) => SongTile(
-                          song: entry.value,
-                          onPlay: () => _play(entry.value),
-                          index: entry.key + 1,
-                        ),
-                      ),
+                      ).toList(),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                 ],
               ),
@@ -612,8 +651,46 @@ class _PaletteRow extends StatelessWidget {
   }
 }
 
+class _EmptyPlaylistState extends StatelessWidget {
+  const _EmptyPlaylistState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(22, 25, 22, 22),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F0E9),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFEADDD2)),
+      ),
+      child: Column(children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color(0xFFEADCE6),
+          ),
+          child: const Icon(Icons.music_off_rounded, color: Color(0xFF78566F), size: 28),
+        ),
+        const SizedBox(height: 12),
+        const Text('Your playlist is taking a quiet moment',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(0xFF493B3B), fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 5),
+        const Text('Try loading more songs or choose another mood.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(0xFF8C7771), fontSize: 12, height: 1.4)),
+      ]),
+    );
+  }
+}
+
 class _MessageState extends StatelessWidget {
   const _MessageState({
+    super.key,
     required this.message,
     required this.actionLabel,
     required this.onAction,

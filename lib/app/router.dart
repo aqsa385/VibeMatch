@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/animation.dart';
 
+import 'package:flutter/material.dart';
 import '../features/auth/account_created_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/signup_screen.dart';
@@ -35,8 +37,44 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
     GoRoute(path: '/choose-option', builder: (c, s) => const ChooseOptionScreen()),
     GoRoute(path: '/upload-photo', builder: (c, s) => const UploadPhotoScreen()),
-    GoRoute(path: '/select-mood', builder: (c, s) => const SelectMoodScreen()),
-    GoRoute(path: '/result', builder: (c, s) => ResultScreen(args: s.extra as ResultArgs?),),
+    GoRoute(
+      path: '/select-mood',
+      pageBuilder: (context, state) => CustomTransitionPage<void>(
+        key: state.pageKey,
+        child: const SelectMoodScreen(),
+        transitionDuration: const Duration(milliseconds: 320),
+        reverseTransitionDuration: const Duration(milliseconds: 260),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0.035, 0), end: Offset.zero).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    ),
+    GoRoute(
+      path: '/result',
+      pageBuilder: (context, state) => CustomTransitionPage<void>(
+        key: state.pageKey,
+        child: ResultScreen(args: state.extra as ResultArgs?),
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.045), end: Offset.zero).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    ),
     GoRoute(path: '/analyzing', builder: (c, s) => AnalyzingScreen(imagePath: s.extra as String),),
     GoRoute(path: '/downloads', builder: (c, s) => const DownloadsScreen()),
     GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen()),
