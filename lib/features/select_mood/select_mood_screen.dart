@@ -108,7 +108,13 @@ class _SelectMoodScreenState extends State<SelectMoodScreen> {
                 builder: (context, constraints) {
                   const gap = 14.0;
                   final width = (constraints.maxWidth - 44 - gap) / 2;
-                  final height = (width * 0.94).clamp(148.0, 190.0);
+                  final textScale = MediaQuery.textScalerOf(context)
+                      .scale(1)
+                      .clamp(1.0, 1.8)
+                      .toDouble();
+                  final baseHeight =
+                  (width * 0.94).clamp(148.0, 190.0).toDouble();
+                  final height = baseHeight * textScale;
                   return GridView.builder(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(22, 2, 22, 22),

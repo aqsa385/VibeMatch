@@ -182,8 +182,14 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildHeroCard(BuildContext context) {
+    // Use the real system text scale (without an upper cap), because the
+    // Text widgets below also respect the user's accessibility setting.
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final showIllustration = textScale <= 1.25;
+    final heroHeight = 240 * textScale;
+
     return Container(
-      height: 218,
+      constraints: BoxConstraints(minHeight: heroHeight),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(27),
@@ -229,70 +235,77 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            right: 27,
-            top: 38,
-            child: Transform.rotate(
-              angle: -0.16,
-              child: Container(
-                width: 104,
-                height: 126,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFDDAA),
-                  borderRadius: BorderRadius.circular(19),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.16),
-                      blurRadius: 18,
-                      offset: const Offset(0, 9),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const Positioned(
-                      top: 13,
-                      left: 13,
-                      child: Icon(
-                        Icons.auto_awesome_rounded,
-                        color: Color(0xFFB77B45),
-                        size: 17,
+          if (showIllustration)
+            Positioned(
+              right: 27,
+              top: 38,
+              child: Transform.rotate(
+                angle: -0.16,
+                child: Container(
+                  width: 104,
+                  height: 126,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFDDAA),
+                    borderRadius: BorderRadius.circular(19),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.16),
+                        blurRadius: 18,
+                        offset: const Offset(0, 9),
                       ),
-                    ),
-                    Icon(
-                      Icons.waves_rounded,
-                      color: const Color(0xFF7657D6).withValues(alpha: 0.9),
-                      size: 54,
-                    ),
-                    const Positioned(
-                      bottom: 12,
-                      child: Text(
-                        'YOUR VIBE',
-                        style: TextStyle(
-                          color: Color(0xFF66518D),
-                          fontSize: 8,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
+                    ],
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Positioned(
+                        top: 13,
+                        left: 13,
+                        child: Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Color(0xFFB77B45),
+                          size: 17,
                         ),
                       ),
-                    ),
-                  ],
+                      Icon(
+                        Icons.waves_rounded,
+                        color: const Color(0xFF7657D6).withValues(alpha: 0.9),
+                        size: 54,
+                      ),
+                      const Positioned(
+                        bottom: 12,
+                        child: Text(
+                          'YOUR VIBE',
+                          style: TextStyle(
+                            color: Color(0xFF66518D),
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            right: 111,
-            bottom: 31,
-            child: Icon(
-              Icons.music_note_rounded,
-              size: 35,
-              color: Colors.white.withValues(alpha: 0.65),
+          if (showIllustration)
+            Positioned(
+              right: 111,
+              bottom: 31,
+              child: Icon(
+                Icons.music_note_rounded,
+                size: 35,
+                color: Colors.white.withValues(alpha: 0.65),
+              ),
             ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(21, 22, 142, 20),
+            padding: EdgeInsets.fromLTRB(
+              21,
+              22,
+              showIllustration ? 142 : 21,
+              20,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -340,7 +353,7 @@ class HomeScreen extends StatelessWidget {
                     height: 1.35,
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(height: 16),
                 SizedBox(
                   height: 39,
                   child: FilledButton(
@@ -481,13 +494,15 @@ class _FeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(23),
         child: Ink(
-          height: 164,
+          height: 164 * textScale,
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             gradient: LinearGradient(

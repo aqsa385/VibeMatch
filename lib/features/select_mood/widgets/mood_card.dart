@@ -16,6 +16,11 @@ class MoodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context)
+        .scale(1)
+        .clamp(1.0, 1.8)
+        .toDouble();
+    final cardPadding = (16 / textScale).clamp(10.0, 16.0).toDouble();
     final base = mood.color;
     final pale = Color.lerp(mood.background, Colors.white, 0.25)!;
     final deep = Color.lerp(base, const Color(0xFF40335F), 0.18)!;
@@ -32,7 +37,7 @@ class MoodCard extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(cardPadding),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
