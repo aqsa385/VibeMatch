@@ -7,7 +7,7 @@ import '../../core/utils/color_extractor.dart';
 import '../../data/models/mood.dart';
 import '../../services/match_service.dart';
 import '../../services/song_player.dart';
-import '../player/full_song_sheet.dart'; // NEW
+import '../player/full_song_sheet.dart';
 import 'widgets/song_tile.dart';
 
 class ResultArgs {
@@ -40,9 +40,10 @@ class _ResultScreenState extends State<ResultScreen> {
 
   String? _matchId;
   List<PlaceholderSong> _songs = [];
-
   bool _loading = true;
+  bool _saving = false;
   bool _saved = false;
+  bool _loadingMore = false;
   String? _error;
 
   Mood get _mood => widget.args?.mood ?? Mood.chill;
@@ -65,19 +66,15 @@ class _ResultScreenState extends State<ResultScreen> {
         imagePath: widget.args?.imagePath,
         colors: widget.args?.colors ?? const [],
       );
-
       _songs = await _service.songs(_matchId!, _mood);
     } catch (e) {
       debugPrint('Supabase error: $e');
       _error = 'Could not load your playlist.';
     }
 
-    if (mounted) {
-      setState(() => _loading = false);
-    }
+    if (mounted) setState(() => _loading = false);
   }
 
-  /// CHANGED: YouTube id ho to poora song, warna 30 sec preview.
   Future<void> _play(PlaceholderSong song) {
     return playSong(
       context,
@@ -90,51 +87,43 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Future<void> _save() async {
-    if (_matchId == null) return;
-
+    if (_matchId == null || _saving || _saved) return;
+    setState(() => _saving = true);
     try {
       await _service.save(_matchId!);
-
       if (!mounted) return;
-
       setState(() => _saved = true);
-      _snack('Playlist saved');
+      _snack('Playlist saved to your library');
     } catch (e) {
       debugPrint('Supabase error: $e');
       _snack('Could not save. Try again.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<void> _more() async {
-    if (_matchId == null) return;
-
+    if (_matchId == null || _loadingMore) return;
+    setState(() => _loadingMore = true);
     try {
       final added = await _service.moreSongs(_matchId!);
       final songs = await _service.songs(_matchId!, _mood);
-
       if (!mounted) return;
-
       setState(() => _songs = songs);
-
-      _snack(
-        added == 0
-            ? 'No more songs for this mood'
-            : '$added songs added',
-      );
+      _snack(added == 0 ? 'No more songs for this mood' : '$added songs added');
     } catch (e) {
       debugPrint('Supabase error: $e');
       _snack('Could not get more songs.');
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
   void _snack(String message) {
     if (!mounted) return;
-
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -145,17 +134,28 @@ class _ResultScreenState extends State<ResultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
+    final mood = _mood;
     final path = widget.args?.imagePath;
     final colors = widget.args?.colors ?? const <ExtractedColor>[];
-    final mood = _mood;
-
     final fromPhoto = path != null;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFFFF8F0),
       appBar: AppBar(
-        title: const Text('Vibe Match'),
+        backgroundColor: const Color(0xFFFFF8F0),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF493B3B)),
+        ),
+        title: const Text(
+          'Your Vibe',
+          style: TextStyle(
+            color: Color(0xFF493B3B),
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -163,71 +163,68 @@ class _ResultScreenState extends State<ResultScreen> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
                 children: [
-                  if (path != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.file(
-                        File(path),
-                        height: 220,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
+                  _MoodHero(
+                    mood: mood,
+                    fromPhoto: fromPhoto,
+                    imagePath: path,
+                  ),
+                  if (colors.isNotEmpty) ...[
+                    const SizedBox(height: 19),
+                    const Text(
+                      'Colors from your photo',
+                      style: TextStyle(
+                        color: Color(0xFF493B3B),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-
-                  const SizedBox(height: 16),
-
-                  Text(
-                    'Your Vibe',
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  if (colors.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      'Colors extracted',
-                      style: textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 11),
                     _PaletteRow(colors: colors),
                   ],
-
-                  const SizedBox(height: 18),
-
-                  _MoodChip(
-                    mood: mood,
-                    text: '${mood.label} : ${mood.tagline}',
-                  ),
-
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, left: 6),
-                    child: Text(
-                      fromPhoto
-                          ? 'Detected from your photo'
-                          : 'Mood you picked',
-                      style: textTheme.bodySmall,
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
+                  const SizedBox(height: 27),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Playlist',
-                          style: textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Made for this mood',
+                              style: TextStyle(
+                                color: Color(0xFF493B3B),
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'A little collection for how you feel.',
+                              style: TextStyle(
+                                color: Color(0xFF8C7771),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       TextButton.icon(
-                        onPressed:
-                            _saved || _matchId == null ? null : _save,
-                        icon: Icon(
+                        onPressed: _saved || _saving || _matchId == null
+                            ? null
+                            : _save,
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF78566F),
+                        ),
+                        icon: _saving
+                            ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                            : Icon(
                           _saved
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
@@ -236,58 +233,102 @@ class _ResultScreenState extends State<ResultScreen> {
                       ),
                     ],
                   ),
-
+                  const SizedBox(height: 12),
                   if (_loading)
-                    const Center(
-                      child: CircularProgressIndicator(),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 36),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF78566F),
+                        ),
+                      ),
                     )
                   else if (_error != null)
-                    Column(
-                      children: [
-                        Text(_error!),
-                        TextButton(
-                          onPressed: _load,
-                          child: const Text('Retry'),
-                        ),
-                      ],
+                    _MessageState(
+                      message: _error!,
+                      actionLabel: 'Try again',
+                      onAction: _load,
                     )
                   else if (_songs.isEmpty)
-                    const Text(
-                      'No songs found for this mood yet.',
-                    )
-                  else
-                    for (final song in _songs)
-                      SongTile(
-                        song: song,
-                        onPlay: () => _play(song),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          'No songs found for this mood yet.',
+                          style: TextStyle(color: Color(0xFF8C7771)),
+                        ),
+                      )
+                    else
+                      ..._songs.asMap().entries.map(
+                            (entry) => SongTile(
+                          song: entry.value,
+                          onPlay: () => _play(entry.value),
+                          index: entry.key + 1,
+                        ),
                       ),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
-
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8F0),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF604B45).withOpacity(0.07),
+                    blurRadius: 16,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: OutlinedButton.icon(
                       onPressed: () => context.push('/select-mood'),
+                      icon: const Icon(Icons.tune_rounded, size: 18),
+                      label: const Text('Change mood'),
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
+                        foregroundColor: const Color(0xFF78566F),
+                        side: const BorderSide(color: Color(0xFFD9C7D3)),
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      child: const Text('Change mood'),
                     ),
                   ),
-
-                  const SizedBox(width: 14),
-
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton(
-                      onPressed: _matchId == null ? null : _more,
+                    child: FilledButton.icon(
+                      onPressed: _matchId == null || _loadingMore ? null : _more,
+                      icon: _loadingMore
+                          ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                          : const Icon(Icons.add_rounded, size: 19),
+                      label: Text(_loadingMore ? 'Loading' : 'More songs'),
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
+                        backgroundColor: const Color(0xFF78566F),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      child: const Text('More songs'),
                     ),
                   ),
                 ],
@@ -298,88 +339,298 @@ class _ResultScreenState extends State<ResultScreen> {
       ),
     );
   }
+}
+
+class _MoodHero extends StatelessWidget {
+  const _MoodHero({
+    required this.mood,
+    required this.fromPhoto,
+    this.imagePath,
+  });
+
+  final Mood mood;
+  final bool fromPhoto;
+  final String? imagePath;
+
+  _MoodStyle get _style {
+    switch (mood) {
+      case Mood.happy:
+        return const _MoodStyle(
+          top: Color(0xFFF7C47D),
+          bottom: Color(0xFFE68F75),
+          ink: Color(0xFF704A3C),
+          title: 'A little sunshine\nfor your day.',
+          note: 'Bright sounds and happy moments.',
+          icon: Icons.wb_sunny_rounded,
+        );
+      case Mood.romantic:
+        return const _MoodStyle(
+          top: Color(0xFFF2C1C8),
+          bottom: Color(0xFFD98E9F),
+          ink: Color(0xFF704653),
+          title: 'For the soft\nside of life.',
+          note: 'Warm melodies, close to the heart.',
+          icon: Icons.favorite_rounded,
+        );
+      case Mood.chill:
+        return const _MoodStyle(
+          top: Color(0xFFC5D8D7),
+          bottom: Color(0xFF8FAEAE),
+          ink: Color(0xFF3F6263),
+          title: 'Take it slow.\nStay a while.',
+          note: 'Easy sounds for a quieter moment.',
+          icon: Icons.waves_rounded,
+        );
+      case Mood.sad:
+        return const _MoodStyle(
+          top: Color(0xFFC8C5D8),
+          bottom: Color(0xFF9295B3),
+          ink: Color(0xFF4F506F),
+          title: 'Some feelings\nneed their songs.',
+          note: 'A gentle place for the heavier days.',
+          icon: Icons.cloud_rounded,
+        );
+      case Mood.energetic:
+        return const _MoodStyle(
+          top: Color(0xFFF5B58E),
+          bottom: Color(0xFFE77D65),
+          ink: Color(0xFF744437),
+          title: 'Turn the day\nall the way up.',
+          note: 'Big energy, bold sounds.',
+          icon: Icons.bolt_rounded,
+        );
+      case Mood.dreamy:
+        return const _MoodStyle(
+          top: Color(0xFFE8C7D8),
+          bottom: Color(0xFFB69BBF),
+          ink: Color(0xFF684F70),
+          title: 'Somewhere\nbetween dreams.',
+          note: 'Floaty sounds for your own little world.',
+          icon: Icons.air_rounded,
+        );
+      case Mood.focused:
+        return const _MoodStyle(
+          top: Color(0xFFC5D9D0),
+          bottom: Color(0xFF8EADA2),
+          ink: Color(0xFF45645A),
+          title: 'Find your flow.\nKeep it going.',
+          note: 'Steady sounds to stay in the moment.',
+          icon: Icons.center_focus_strong_rounded,
+        );
+      case Mood.nostalgic:
+        return const _MoodStyle(
+          top: Color(0xFFE4C5A5),
+          bottom: Color(0xFFB98770),
+          ink: Color(0xFF704D40),
+          title: 'A little trip\ndown memory lane.',
+          note: 'Familiar feelings, wrapped in music.',
+          icon: Icons.history_rounded,
+        );
+      case Mood.mysterious:
+        return const _MoodStyle(
+          top: Color(0xFFB8B8D0),
+          bottom: Color(0xFF777A9D),
+          ink: Color(0xFF41435F),
+          title: 'Let the night\nkeep its secrets.',
+          note: 'Deep sounds with a little mystery.',
+          icon: Icons.nights_stay_rounded,
+        );
+      case Mood.confident:
+        return const _MoodStyle(
+          top: Color(0xFFE7B0A0),
+          bottom: Color(0xFFC87563),
+          ink: Color(0xFF713F36),
+          title: 'This is your\nmain character day.',
+          note: 'Strong sounds. Your kind of confidence.',
+          icon: Icons.local_fire_department_rounded,
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _style;
+
+    return Container(
+      height: 238,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(25),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [style.top, style.bottom],
+        ),
+      ),
+      child: Stack(
+        children: [
+          if (fromPhoto && imagePath != null)
+            Positioned.fill(
+              child: Image.file(
+                File(imagePath!),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          if (fromPhoto && imagePath != null)
+            Positioned.fill(
+              child: ColoredBox(
+                color: const Color(0xFF493B3B).withOpacity(0.28),
+              ),
+            ),
+          Positioned(
+            right: -25,
+            top: -35,
+            child: Icon(
+              style.icon,
+              size: 180,
+              color: (fromPhoto ? Colors.white : style.ink)
+                  .withOpacity(fromPhoto ? 0.19 : 0.10),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            top: 18,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.40),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(
+                    fromPhoto ? 'PHOTO INSPIRED' : 'YOUR SELECTED MOOD',
+                    style: TextStyle(
+                      color: fromPhoto ? Colors.white : style.ink,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Icon(
+                  style.icon,
+                  color: fromPhoto ? Colors.white : style.ink,
+                  size: 22,
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 21,
+            right: 18,
+            bottom: 22,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mood.label.toUpperCase(),
+                  style: TextStyle(
+                    color: fromPhoto ? Colors.white : style.ink,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  style.title,
+                  style: TextStyle(
+                    color: fromPhoto ? Colors.white : style.ink,
+                    fontSize: 27,
+                    height: 1.08,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.7,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  style.note,
+                  style: TextStyle(
+                    color: fromPhoto
+                        ? Colors.white.withOpacity(0.9)
+                        : style.ink.withOpacity(0.85),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoodStyle {
+  const _MoodStyle({
+    required this.top,
+    required this.bottom,
+    required this.ink,
+    required this.title,
+    required this.note,
+    required this.icon,
+  });
+
+  final Color top;
+  final Color bottom;
+  final Color ink;
+  final String title;
+  final String note;
+  final IconData icon;
 }
 
 class _PaletteRow extends StatelessWidget {
   const _PaletteRow({required this.colors});
-
   final List<ExtractedColor> colors;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 12.0;
-
-        final n = colors.length;
-
-        final size = ((constraints.maxWidth - gap * (n - 1)) / n)
-            .clamp(30.0, 56.0);
-
-        return Row(
-          children: [
-            for (var i = 0; i < n; i++) ...[
-              if (i > 0) const SizedBox(width: gap),
-              Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  color: colors[i].color,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.black12,
-                    width: 1.5,
-                  ),
-                ),
+    return Row(
+      children: [
+        for (var i = 0; i < colors.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(
+            child: Container(
+              height: 39,
+              decoration: BoxDecoration(
+                color: colors[i].color,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: Colors.black12),
               ),
-            ],
-          ],
-        );
-      },
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
 
-class _MoodChip extends StatelessWidget {
-  const _MoodChip({
-    required this.mood,
-    required this.text,
+class _MessageState extends StatelessWidget {
+  const _MessageState({
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
   });
 
-  final Mood mood;
-  final String text;
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 14,
-      ),
-      decoration: BoxDecoration(
-        color: mood.background,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: mood.color,
-          width: 1.5,
-        ),
-      ),
-      child: Row(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
         children: [
-          Icon(
-            mood.icon,
-            color: mood.color,
-            size: 30,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-          ),
+          Text(message, style: const TextStyle(color: Color(0xFF8C7771))),
+          TextButton(onPressed: onAction, child: Text(actionLabel)),
         ],
       ),
     );
