@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../services/photo_picker_service.dart';
 import '../choose_option/widgets/option_card.dart';
+import '../choose_option/widgets/option_page_layout.dart';
 import '../../core/widgets/app_bottom_nav.dart';
 
 class UploadPhotoScreen extends StatefulWidget {
@@ -82,70 +83,31 @@ class _UploadPhotoScreenState extends State<UploadPhotoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Vibe Match'), centerTitle: true),
       bottomNavigationBar: const AppBottomNav(current: NavTab.home),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Add a picture',
-                textAlign: TextAlign.center,
-                style: textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Where should we get your photo?',
-                textAlign: TextAlign.center,
-                style: textTheme.bodyMedium,
-              ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(
-                          height: 190,
-                          child: OptionCard(
-                            icon: Icons.photo_camera_rounded,
-                            iconColor: const Color(0xFF5C4BDB),
-                            background: const Color(0xFFF3E8FF),
-                            title: 'Take a photo',
-                            subtitle: 'Use your camera',
-                            onTap: () => _pick(PhotoSource.camera),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          height: 190,
-                          child: OptionCard(
-                            icon: Icons.photo_library_rounded,
-                            iconColor: const Color(0xFF42A5F5),
-                            background: const Color(0xFFE3F2FD),
-                            title: 'Upload from gallery',
-                            subtitle: 'Pick an existing photo',
-                            onTap: () => _pick(PhotoSource.gallery),
-                          ),
-                        ),
-                        if (_busy) ...[
-                          const SizedBox(height: 20),
-                          const Center(child: CircularProgressIndicator()),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+      body: OptionPageLayout(
+        title: 'Add a picture',
+        subtitle: 'Where should we get your photo?',
+        footer: _busy ? const CircularProgressIndicator() : null,
+        cards: [
+          OptionCard(
+            icon: Icons.photo_camera_rounded,
+            iconColor: const Color(0xFF5C4BDB),
+            background: const Color(0xFFF3E8FF),
+            title: 'Take a photo',
+            subtitle: 'Use your camera',
+            onTap: () => _pick(PhotoSource.camera),
           ),
-        ),
+          OptionCard(
+            icon: Icons.photo_library_rounded,
+            iconColor: const Color(0xFF42A5F5),
+            background: const Color(0xFFE3F2FD),
+            title: 'Upload from gallery',
+            subtitle: 'Pick an existing photo',
+            onTap: () => _pick(PhotoSource.gallery),
+          ),
+        ],
       ),
     );
   }

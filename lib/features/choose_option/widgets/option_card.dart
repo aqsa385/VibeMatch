@@ -28,24 +28,33 @@ class OptionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: iconColor,
-                child: Icon(icon, color: Colors.white, size: 34),
+          padding: const EdgeInsets.all(14),
+          child: Center(
+            // FittedBox shrinks the content if the card is small, so it never overflows.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 34,
+                    backgroundColor: iconColor,
+                    child: Icon(icon, color: Colors.white, size: 34),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(title,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(subtitle,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyMedium),
+                ],
               ),
-              const SizedBox(height: 16),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              Text(subtitle,
-                  textAlign: TextAlign.center, style: textTheme.bodyMedium),
-            ],
+            ),
           ),
         ),
       ),
